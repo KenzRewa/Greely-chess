@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101713">
+<meta name="description" content="GREELY CHESS — play classical chess locally, against a bot, or online with friends.">
+<title>GREELY CHESS — Play Chess</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.88em' font-size='88'%3E%E2%99%9F%3C/text%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#0d1410;--panel:#151f19;--panel2:#1c2921;--line:#2b3b30;--text:#f3f2e9;--muted:#9aa99c;--gold:#d8b66a;--green:#8cae83;--light:#e8dfc8;--dark:#718d6d;--danger:#d97770;--shadow:0 18px 50px #0005}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#25392b 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer}.app{max-width:1440px;margin:auto;padding:22px clamp(14px,3vw,38px) 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;display:grid;place-items:center;border:1px solid #b99a55;border-radius:14px;background:linear-gradient(145deg,#263c2d,#111a14);color:var(--gold);font-size:30px;box-shadow:inset 0 1px #fff2}.brand h1{font-size:21px;letter-spacing:.18em;margin:0;font-weight:850}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.22em;margin-top:1px}.top-actions{display:flex;align-items:center;gap:9px}.pill{border:1px solid var(--line);border-radius:999px;padding:8px 13px;color:var(--muted);font-size:12px}.pill b{color:var(--green);font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}.play-area{min-width:0}.modebar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.mode{border:1px solid var(--line);background:#141e17;color:var(--muted);padding:10px 15px;border-radius:10px;font-size:13px;transition:.2s}.mode:hover,.mode.active{border-color:#9d854f;color:var(--text);background:#26372a}.mode.active{box-shadow:inset 0 -2px var(--gold)}
+.board-wrap{max-width:760px;margin:auto}.playerbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;margin:0 0 9px;background:#18231c;border:1px solid var(--line);border-radius:12px}.player{display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:10px;background:#29392d;display:grid;place-items:center;font-size:19px}.player strong{display:block;font-size:13px}.player small{display:block;color:var(--muted);font-size:11px}.clock{font:700 20px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.03em;background:#0c130f;border:1px solid #314136;border-radius:8px;padding:9px 12px;min-width:82px;text-align:center}.clock.running{color:#f5d78c;border-color:#887345}.clock.low{color:#ff8e82;border-color:#a34e47}
+.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border:8px solid #263329;border-radius:7px;overflow:hidden;box-shadow:var(--shadow);position:relative;touch-action:manipulation;user-select:none}.square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;border:0;padding:0;color:#111;aspect-ratio:1}.square.light{background:#e8dfc8}.square.dark{background:#78916f}.square.selected{background:#d6bd62!important}.square.last{background-image:linear-gradient(#e8ca5a66,#e8ca5a66)}.square.check{background-image:radial-gradient(circle,#dc6a58aa 0,transparent 72%)}.piece{font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:clamp(25px,5.2vw,58px);line-height:1;z-index:2;filter:drop-shadow(0 2px 1px #0003);cursor:grab}.piece.white{color:#fffdf4;text-shadow:0 1px 2px #4d4d42,0 0 1px #222}.piece.black{color:#222820;text-shadow:0 1px 1px #fff8}.coord{position:absolute;font-size:10px;font-weight:700;opacity:.72;left:4px;bottom:2px;z-index:3}.light .coord{color:#61745c}.dark .coord{color:#f2e8ce}.hint{position:absolute;width:22%;height:22%;border-radius:50%;background:#263c2d8c;z-index:1}.hint.capture{width:88%;height:88%;border:5px solid #263c2d8c;background:transparent}.board-footer{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;padding:9px 3px}
+.panel{background:linear-gradient(160deg,#19251d,#121a15);border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:var(--shadow);margin-bottom:14px}.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.13em;color:#d7c18b;margin:0 0 14px}.status{padding:12px;border-radius:10px;background:#223128;color:#dfe8d9;font-size:13px;margin-bottom:13px}.status strong{color:var(--gold)}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{border:1px solid #3b4b3e;background:#233329;color:var(--text);border-radius:9px;padding:10px 12px;font-size:12px;font-weight:650}.btn:hover{background:#304535;border-color:#718c6d}.btn.primary{background:linear-gradient(135deg,#c9a75d,#9d7d3d);color:#17180f;border-color:#d8b66a}.btn.ghost{background:#141e17}.btn.danger{color:#f2aaa1}.full{grid-column:1/-1}
+.history{max-height:230px;overflow:auto}.history table{width:100%;border-collapse:collapse;font-size:12px}.history th{text-align:left;color:var(--muted);font-weight:500;padding:5px 7px;border-bottom:1px solid var(--line)}.history td{padding:7px;border-bottom:1px solid #27352b}.history tr:nth-child(even){background:#ffffff05}.history .num{color:var(--muted);width:35px}.empty{color:var(--muted);font-size:12px;padding:12px 3px}
+.settings{display:grid;gap:9px}.field{display:grid;gap:5px}.field label{font-size:11px;color:var(--muted)}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:8px;background:#0e1711;color:var(--text);padding:10px}.note{font-size:11px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
+dialog{border:1px solid #52644f;border-radius:16px;background:#17231b;color:var(--text);width:min(460px,calc(100% - 28px));padding:22px;box-shadow:0 30px 90px #000a}dialog::backdrop{background:#050a07bb;backdrop-filter:blur(4px)}dialog h2{margin:0 0 8px;font-size:19px}dialog p{color:var(--muted);font-size:13px}dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}
+footer{text-align:center;color:#718174;font-size:11px;padding:28px 0 0;letter-spacing:.04em}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sidebar .panel{margin:0}.sidebar .panel:last-child{grid-column:1/-1}.board-wrap{max-width:680px}}
+@media(max-width:560px){.app{padding:14px 10px 26px}header{margin-bottom:16px}.brand h1{font-size:17px}.logo{width:41px;height:41px}.top-actions .pill{display:none}.layout{gap:14px}.board{border-width:5px}.sidebar{display:flex;flex-direction:column}.playerbar{padding:8px}.clock{font-size:17px;min-width:73px}.mode{padding:9px 11px}.piece{font-size:clamp(24px,9vw,48px)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">♞</div><div><h1>GREELY CHESS</h1><small>THE ROYAL GAME · VERSION 1.0.0</small></div></div>
+ <div class="top-actions"><span class="pill">♟ <b>CLASSICAL EDITION</b></span><span class="pill" id="connection">● LOCAL MODE</span></div>
+</header>
+<main class="layout">
+<section class="play-area">
+ <nav class="modebar" aria-label="Game mode">
+  <button class="mode active" data-mode="local">♙ Local 2 Player</button>
+  <button class="mode" data-mode="bot">♟ Play vs Bot</button>
+  <button class="mode" data-mode="online">◎ Online Friends</button>
+ </nav>
+ <div class="board-wrap">
+  <div class="playerbar">
+   <div class="player"><div class="avatar" id="topAvatar">♚</div><div><strong id="topName">Black Player</strong><small id="topSub">Black pieces</small></div></div>
+   <div class="clock" id="blackClock">10:00</div>
+  </div>
+  <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+  <div class="board-footer"><span id="turnLabel">WHITE TO MOVE</span><span id="moveCount">MOVE 1</span><span>♜ GREELY CHESS</span></div>
+  <div class="playerbar" style="margin:9px 0 0">
+   <div class="player"><div class="avatar" id="bottomAvatar">♔</div><div><strong id="bottomName">White Player</strong><small id="bottomSub">White pieces</small></div></div>
+   <div class="clock running" id="whiteClock">10:00</div>
+  </div>
+ </div>
+</section>
+<aside class="sidebar">
+ <section class="panel">
+  <h2>Match Center</h2>
+  <div class="status" id="status"><strong>White to move</strong><br>Make your opening move.</div>
+  <div class="controls">
+   <button class="btn primary" id="newGame">＋ New Game</button>
+   <button class="btn" id="flipBoard">⇅ Flip Board</button>
+   <button class="btn" id="undo">↶ Undo</button>
+   <button class="btn" id="resign">⚑ Resign</button>
+   <button class="btn ghost full" id="draw">½ Offer / Claim Draw</button>
+  </div>
+ </section>
+ <section class="panel">
+  <h2>Game Settings</h2>
+  <div class="settings">
+   <div class="field"><label for="timeControl">TIME CONTROL</label><select id="timeControl"><option value="300">5 min · Blitz</option><option value="600" selected>10 min · Rapid</option><option value="900">15 min · Rapid</option><option value="1800">30 min · Classical</option><option value="0">No clock</option></select></div>
+   <div class="field" id="botLevelWrap"><label for="botLevel">BOT STRENGTH</label><select id="botLevel"><option value="1">Beginner</option><option value="2" selected>Casual</option><option value="3">Challenging</option></select></div>
+   <div class="field"><label for="whitePlayer">WHITE PLAYER</label><input id="whitePlayer" maxlength="18" value="White Player"></div>
+   <div class="field"><label for="blackPlayer">BLACK PLAYER</label><input id="blackPlayer" maxlength="18" value="Black Player"></div>
+  </div>
+ </section>
+ <section class="panel">
+  <h2>Move History</h2>
+  <div class="history" id="history"><div class="empty">Moves will appear here after the game begins.</div></div>
+ </section>
+ <section class="panel hidden" id="onlinePanel">
+  <h2>Play with a Friend</h2>
+  <div class="settings">
+   <div class="field"><label>ROOM CODE</label><input id="roomCode" placeholder="e.g. GREE-4821" maxlength="20"></div>
+   <div class="controls"><button class="btn primary" id="createRoom">Create Room</button><button class="btn" id="joinRoom">Join Room</button></div>
+   <div class="note" id="onlineMessage">Online play needs your Firebase Realtime Database configuration. Add it in Online Setup below.</div>
+   <button class="btn ghost full" id="firebaseSetup">⚙ Online Setup</button>
+  </div>
+ </section>
+</aside>
+</main>
+<footer>GREELY CHESS · PLAY FAIR · THINK AHEAD · ENJOY THE GAME</footer>
+</div>
+<dialog id="notice"><h2 id="noticeTitle">GREELY CHESS</h2><p id="noticeText"></p><div class="actions"><button class="btn primary" id="noticeOk">Continue</button></div></dialog>
+<dialog id="setupDialog"><h2>Online Connection Setup</h2><p>Enter your Firebase web app settings. These are public client configuration values, not a private server key. Configure Realtime Database rules securely before sharing rooms.</p><div class="settings">
+ <div class="field"><label>API KEY</label><input id="fbApi" placeholder="AIza..."></div>
+ <div class="field"><label>DATABASE URL</label><input id="fbDb" placeholder="https://your-project-default-rtdb.firebaseio.com"></div>
+ <div class="field"><label>PROJECT ID</label><input id="fbProject" placeholder="your-project-id"></div>
+ <div class="field"><label>APP ID</label><input id="fbApp" placeholder="1:123456:web:abc..."></div>
+ <div class="note">For a quick test, enable Firebase Anonymous Authentication and create a Realtime Database. Do not use open read/write rules for a public production launch.</div>
+ </div><div class="actions"><button class="btn" id="setupCancel">Cancel</button><button class="btn primary" id="setupSave">Save Settings</button></div></dialog>
+<script type="module">
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+const $ = id => document.getElementById(id);
+const glyph = {wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+let game = new Chess(), mode='local', selected=null, legal=[], flipped=false, clocks={w:600,b:600}, timer=null, lastTick=Date.now(), lastMove=null, room=null, playerColor='w', firebase=null, db=null, syncing=false, botBusy=false;
+const initialTime = () => Number($('timeControl').value);
+function notify(title,text){$('noticeTitle').textContent=title;$('noticeText').textContent=text;$('notice').showModal()}
+function names(){return {w:$('whitePlayer').value.trim()||'White Player',b:$('blackPlayer').value.trim()||'Black Player'}}
+function squareName(file,rank){return 'abcdefgh'[file]+(rank+1)}
+function boardSquares(){const files=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],ranks=flipped?[0,1,2,3,4,5,6,7]:[7,6,5,4,3,2,1,0];return ranks.flatMap(r=>files.map(f=>squareName(f,r)))}
+function render(){
+ const board=$('board');board.innerHTML='';
+ const checked=game.isCheck()?game.turn():null;
+ for(const sq of boardSquares()){
+  const file='abcdefgh'.indexOf(sq[0]),rank=Number(sq[1])-1,piece=game.get(sq),el=document.createElement('button');
+  el.className='square '+((file+rank)%2===0?'light':'dark')+(selected===sq?' selected':'')+(lastMove&&(lastMove.from===sq||lastMove.to===sq)?' last':'')+(checked&&piece&&piece.color===checked&&piece.type==='k'?' check':'');
+  el.setAttribute('role','gridcell');el.setAttribute('aria-label',sq+(piece?' '+piece.color+' '+piece.type:''));
+  if(piece){const p=document.createElement('span');p.className='piece '+(piece.color==='w'?'white':'black');p.textContent=glyph[piece.color+piece.type];el.append(p)}
+  if(legal.some(m=>m.to===sq)){const dot=document.createElement('span');dot.className='hint'+(piece?' capture':'');el.append(dot)}
+  if((flipped?file===7:file===0)){const c=document.createElement('span');c.className='coord';c.textContent=rank+1;el.append(c)}
+  if((flipped?rank===0:rank===7)){const c=document.createElement('span');c.className='coord';c.style.left='auto';c.style.right='4px';c.style.top='2px';c.textContent=sq[0];el.append(c)}
+  el.addEventListener('click',()=>tap(sq));board.append(el);
+ }
+ updateInfo();updateHistory();updateClocks();
+}
+function tap(sq){
+ if(game.isGameOver()||botBusy||(mode==='online'&&room&&playerColor!==game.turn()))return;
+ if(mode==='bot'&&game.turn()==='b')return;
+ const p=game.get(sq);
+ if(selected&&legal.some(m=>m.to===sq)){
+  const move=game.move({from:selected,to:sq,promotion:'q'});if(move){lastMove={from:move.from,to:move.to};selected=null;legal=[];afterMove();return}
+ }
+ if(p&&p.color===game.turn()){selected=sq;legal=game.moves({square:sq,verbose:true})}else{selected=null;legal=[]}
+ render();
+}
+function afterMove(){
+ render();startTimer();if(mode==='online'&&room&&!syncing)sendOnlineMove();if(mode==='bot'&&game.turn()==='b'&&!game.isGameOver())setTimeout(botMove,280);
+}
+function updateInfo(){
+ const over=game.isGameOver(),turn=game.turn(),n=names();
+ $('turnLabel').textContent=over?'GAME OVER':(turn==='w'?'WHITE':'BLACK')+' TO MOVE';
+ $('moveCount').textContent='MOVE '+Math.ceil(game.history().length/2);
+ let msg=turn==='w'?n.w+' to move':n.b+' to move';
+ if(game.isCheck())msg='Check! '+msg;
+ if(game.isCheckmate())msg='Checkmate — '+(turn==='w'?n.b:n.w)+' wins.';
+ else if(game.isStalemate())msg='Draw by stalemate.';
+ else if(game.isThreefoldRepetition())msg='Draw by threefold repetition.';
+ else if(game.isInsufficientMaterial())msg='Draw — insufficient material.';
+ else if(game.isDraw())msg='Draw game.';
+ $('status').innerHTML='<strong>'+escapeHtml(msg)+'</strong><br>'+(over?'The game has ended. Start a new game to play again.':'Choose a piece, then select a highlighted square.');
+ $('topName').textContent=mode==='bot'?'Greely Bot':n.b;$('bottomName').textContent=n.w;
+ $('topSub').textContent=mode==='online'&&playerColor==='b'?'You · Black':'Black pieces';
+ $('bottomSub').textContent=mode==='online'&&playerColor==='w'?'You · White':'White pieces';
+ $('botLevelWrap').classList.toggle('hidden',mode!=='bot');
+ $('onlinePanel').classList.toggle('hidden',mode!=='online');
+ $('connection').textContent=mode==='online'?(room?'● ROOM '+room.code:'● ONLINE SETUP'):'● LOCAL MODE';
+ $('blackClock').classList.toggle('running',!over&&turn==='b');$('whiteClock').classList.toggle('running',!over&&turn==='w');
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function updateHistory(){
+ const hist=game.history();if(!hist.length){$('history').innerHTML='<div class="empty">Moves will appear here after the game begins.</div>';return}
+ let rows='<table><thead><tr><th>#</th><th>White</th><th>Black</th></tr></thead><tbody>';
+ for(let i=0;i<hist.length;i+=2)rows+='<tr><td class="num">'+(i/2+1)+'.</td><td>'+hist[i]+'</td><td>'+(hist[i+1]||'…')+'</td></tr>';
+ $('history').innerHTML=rows+'</tbody></table>';$('history').scrollTop=$('history').scrollHeight;
+}
+function fmt(s){return Math.floor(s/60).toString().padStart(2,'0')+':'+Math.floor(s%60).toString().padStart(2,'0')}
+function updateClocks(){
+ $('whiteClock').textContent=fmt(clocks.w);$('blackClock').textContent=fmt(clocks.b);
+ $('whiteClock').classList.toggle('low',clocks.w>0&&clocks.w<=30);$('blackClock').classList.toggle('low',clocks.b>0&&clocks.b<=30);
+}
+function startTimer(){if(timer||initialTime()===0||game.isGameOver())return;lastTick=Date.now();timer=setInterval(()=>{if(document.hidden){lastTick=Date.now();return}const now=Date.now(),elapsed=(now-lastTick)/1000;lastTick=now;const c=game.turn();clocks[c]=Math.max(0,clocks[c]-elapsed);updateClocks();if(clocks[c]===0){clearInterval(timer);timer=null;notify('Time expired',(c==='w'?names().b:names().w)+' wins on time.');}},250)}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function reset(){
+ stopTimer();game.reset();selected=null;legal=[];lastMove=null;clocks={w:initialTime(),b:initialTime()};botBusy=false;
+ if(mode==='online')room=null;render();if(mode==='online')$('onlineMessage').textContent='Create or join a room to invite a friend.';
+}
+function setMode(next){
+ stopTimer();mode=next;document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));room=null;playerColor='w';reset();$('onlinePanel').classList.toggle('hidden',mode!=='online');
+ if(mode==='bot'){$('blackPlayer').value='Greely Bot'}else if($('blackPlayer').value==='Greely Bot')$('blackPlayer').value='Black Player';
+ render();
+}
+function botMove(){
+ if(mode!=='bot'||game.turn()!=='b'||game.isGameOver())return;botBusy=true;
+ const moves=game.moves({verbose:true});if(!moves.length){botBusy=false;return}
+ const level=Number($('botLevel').value),pieceVal={p:100,n:320,b:330,r:500,q:900,k:20000};
+ function scorePosition(g){let s=0;for(const row of g.board())for(const p of row)if(p)s+=(p.color==='b'?1:-1)*pieceVal[p.type];return s}
+ let best=[],bestScore=-Infinity;
+ for(const m of moves){game.move(m);let score=-scorePosition(game);if(level>=2){const replies=game.moves({verbose:true});let worst=Infinity;for(const r of replies){game.move(r);worst=Math.min(worst,-scorePosition(game));game.undo()}score=score*.35+worst*.65}game.undo();score+=Math.random()*(level===1?180:level===2?45:8);if(score>bestScore){bestScore=score;best=[m]}else if(Math.abs(score-bestScore)<.01)best.push(m)}
+ const pick=best[Math.floor(Math.random()*best.length)];game.move({from:pick.from,to:pick.to,promotion:'q'});lastMove={from:pick.from,to:pick.to};botBusy=false;afterMove();
+}
+$('newGame').onclick=()=>{reset();if(mode==='bot')notify('New game','You play White. Greely Bot plays Black.')};
+$('flipBoard').onclick=()=>{flipped=!flipped;render()};
+$('undo').onclick=()=>{if(game.history().length){stopTimer();game.undo();if(mode==='bot'&&game.turn()==='b')game.undo();selected=null;legal=[];lastMove=null;render();startTimer()}};
+$('resign').onclick=()=>{if(game.isGameOver())return;notify('Resignation',(game.turn()==='w'?names().b:names().w)+' wins by resignation.');stopTimer()};
+$('draw').onclick=()=>{if(game.isDraw())notify('Draw','This game is drawn.');else if(game.isThreefoldRepetition()||game.isInsufficientMaterial()||game.isStalemate())notify('Draw','The game is drawn.');else notify('Draw offer','In local play, agree with your opponent. Online draw offers are not yet synchronized.')};
+$('timeControl').onchange=()=>reset();
+$('whitePlayer').oninput=()=>{updateInfo()};
+$('blackPlayer').oninput=()=>{updateInfo()};
+$('botLevel').onchange=()=>{};
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('noticeOk').onclick=()=>$('notice').close();
+$('firebaseSetup').onclick=()=>$('setupDialog').showModal();
+$('setupCancel').onclick=()=>$('setupDialog').close();
+$('setupSave').onclick=()=>{const config={apiKey:$('fbApi').value.trim(),databaseURL:$('fbDb').value.trim(),projectId:$('fbProject').value.trim(),appId:$('fbApp').value.trim()};if(Object.values(config).some(v=>!v)){notify('Missing settings','Complete all four Firebase fields.');return}localStorage.setItem('greelyFirebase',JSON.stringify(config));$('setupDialog').close();connectFirebase(config)};
+async function connectFirebase(config){
+ try{const appMod=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');const dbMod=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js');firebase=appMod.initializeApp(config,'greely-'+Date.now());db=dbMod.getDatabase(firebase);window.greelyDb={db,dbMod};$('onlineMessage').textContent='Firebase connected. Create a room or join with a code.';notify('Online ready','Firebase connected. You can create or join a room.')}
+ catch(e){$('onlineMessage').textContent='Could not connect: '+e.message;notify('Connection failed','Check Firebase settings and internet connection. '+e.message)}
+}
+async function sendOnlineMove(){if(!db||!room)return;const {ref,set,serverTimestamp}=window.greelyDb.dbMod;await set(ref(db,'rooms/'+room.code+'/state'),{fen:game.fen(),history:game.history(),turn:game.turn(),updatedAt:Date.now()})}
+async function createOnlineRoom(){
+ if(!db){notify('Online setup required','Open Online Setup and enter Firebase configuration first.');return}
+ const {ref,set,onValue}=window.greelyDb.dbMod;const code='GREE-'+Math.random().toString(36).slice(2,6).toUpperCase();room={code};playerColor='w';$('roomCode').value=code;
+ await set(ref(db,'rooms/'+code),{createdAt:Date.now(),state:{fen:game.fen(),history:[],turn:'w'}});
+ onValue(ref(db,'rooms/'+code+'/state'),snap=>{const v=snap.val();if(!v||syncing)return;if(v.fen!==game.fen()){syncing=true;game.load(v.fen);lastMove=null;render();syncing=false}});
+ $('onlineMessage').textContent='Room '+code+' created. Share this code with your friend. You are White.';
+}
+async function joinOnlineRoom(){
+ if(!db){notify('Online setup required','Open Online Setup and enter Firebase configuration first.');return}
+ const code=$('roomCode').value.trim().toUpperCase();if(!code){notify('Room code needed','Enter your friend’s room code.');return}
+ const {ref,get,onValue}=window.greelyDb.dbMod;const snap=await get(ref(db,'rooms/'+code));if(!snap.exists()){notify('Room not found','Check the code and try again.');return}
+ room={code};playerColor='b';const state=snap.val().state;if(state?.fen)game.load(state.fen);
+ onValue(ref(db,'rooms/'+code+'/state'),s=>{const v=s.val();if(!v||syncing)return;if(v.fen!==game.fen()){syncing=true;game.load(v.fen);render();syncing=false}});
+ $('onlineMessage').textContent='Joined '+code+'. You are Black. Wait for White to move.';render();
+}
+$('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=joinOnlineRoom;
+const saved=localStorage.getItem('greelyFirebase');if(saved){try{const c=JSON.parse(saved);$('fbApi').value=c.apiKey;$('fbDb').value=c.databaseURL;$('fbProject').value=c.projectId;$('fbApp').value=c.appId}catch{}}
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+render();
+</script>
+</body></html>
