@@ -1,0 +1,5 @@
+const CACHE='greely-chess-1.0.0';
+const CORE=['./','./index.html','./manifest.json'];
+self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE);try{await cache.add('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js')}catch{}await self.skipWaiting()})())});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key!==CACHE)await caches.delete(key);await self.clients.claim()})())});
+self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin===location.origin){event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);if(hit)return hit;try{const res=await fetch(req);if(res.ok)cache.put(req,res.clone());return res}catch{return cache.match('./index.html')}})())}else if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('/chess.js')){event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(req)||fetch(req).then(res=>{if(res.ok)cache.put(req,res.clone());return res})})())}});
