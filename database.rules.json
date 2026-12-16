@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && (data.child('members/white').val() === auth.uid || data.child('members/black').val() === auth.uid || data.child('members/black').val() === null)",
+        ".write": "auth != null && (newData.child('members/white').val() === auth.uid || newData.child('members/black').val() === auth.uid)",
+        "members": {
+          "white": {
+            ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === auth.uid)"
+          },
+          "black": {
+            ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === auth.uid) || newData.val() === null"
+          }
+        }
+      }
+    }
+  }
+}
