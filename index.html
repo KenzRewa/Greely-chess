@@ -101,7 +101,7 @@ footer{text-align:center;color:#718174;font-size:11px;padding:28px 0 0;letter-sp
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
 const $ = id => document.getElementById(id);
 const glyph = {wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
-let game = new Chess(), mode='local', selected=null, legal=[], flipped=false, clocks={w:600,b:600}, timer=null, lastTick=Date.now(), lastMove=null, room=null, playerColor='w', firebase=null, db=null, syncing=false, botBusy=false;
+let game = new Chess(), mode='local', selected=null, legal=[], flipped=false, clocks={w:600,b:600}, timer=null, lastTick=Date.now(), lastMove=null, room=null, playerColor='w', firebase=null, db=null, syncing=false, botBusy=false, matchResult='';
 const initialTime = () => Number($('timeControl').value);
 function notify(title,text){$('noticeTitle').textContent=title;$('noticeText').textContent=text;$('notice').showModal()}
 function names(){return {w:$('whitePlayer').value.trim()||'White Player',b:$('blackPlayer').value.trim()||'Black Player'}}
@@ -123,7 +123,7 @@ function render(){
  updateInfo();updateHistory();updateClocks();
 }
 function tap(sq){
- if(game.isGameOver()||botBusy||(mode==='online'&&room&&playerColor!==game.turn()))return;
+ if(game.isGameOver()||matchResult||botBusy||(mode==='online'&&room&&playerColor!==game.turn()))return;
  if(mode==='bot'&&game.turn()==='b')return;
  const p=game.get(sq);
  if(selected&&legal.some(m=>m.to===sq)){
@@ -136,10 +136,10 @@ function afterMove(){
  render();startTimer();if(mode==='online'&&room&&!syncing)sendOnlineMove();if(mode==='bot'&&game.turn()==='b'&&!game.isGameOver())setTimeout(botMove,280);
 }
 function updateInfo(){
- const over=game.isGameOver(),turn=game.turn(),n=names();
+ const over=game.isGameOver()||!!matchResult,turn=game.turn(),n=names();
  $('turnLabel').textContent=over?'GAME OVER':(turn==='w'?'WHITE':'BLACK')+' TO MOVE';
  $('moveCount').textContent='MOVE '+Math.ceil(game.history().length/2);
- let msg=turn==='w'?n.w+' to move':n.b+' to move';
+ let msg=matchResult|| (turn==='w'?n.w+' to move':n.b+' to move');
  if(game.isCheck())msg='Check! '+msg;
  if(game.isCheckmate())msg='Checkmate — '+(turn==='w'?n.b:n.w)+' wins.';
  else if(game.isStalemate())msg='Draw by stalemate.';
@@ -167,10 +167,10 @@ function updateClocks(){
  $('whiteClock').textContent=fmt(clocks.w);$('blackClock').textContent=fmt(clocks.b);
  $('whiteClock').classList.toggle('low',clocks.w>0&&clocks.w<=30);$('blackClock').classList.toggle('low',clocks.b>0&&clocks.b<=30);
 }
-function startTimer(){if(timer||initialTime()===0||game.isGameOver())return;lastTick=Date.now();timer=setInterval(()=>{if(document.hidden){lastTick=Date.now();return}const now=Date.now(),elapsed=(now-lastTick)/1000;lastTick=now;const c=game.turn();clocks[c]=Math.max(0,clocks[c]-elapsed);updateClocks();if(clocks[c]===0){clearInterval(timer);timer=null;notify('Time expired',(c==='w'?names().b:names().w)+' wins on time.');}},250)}
+function startTimer(){if(timer||initialTime()===0||game.isGameOver()||matchResult)return;lastTick=Date.now();timer=setInterval(()=>{if(document.hidden){lastTick=Date.now();return}const now=Date.now(),elapsed=(now-lastTick)/1000;lastTick=now;const c=game.turn();clocks[c]=Math.max(0,clocks[c]-elapsed);updateClocks();if(clocks[c]===0){clearInterval(timer);timer=null;matchResult='Time expired — '+(c==='w'?names().b:names().w)+' wins.';render();notify('Time expired',matchResult);}},250)}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function reset(){
- stopTimer();game.reset();selected=null;legal=[];lastMove=null;clocks={w:initialTime(),b:initialTime()};botBusy=false;
+ stopTimer();game.reset();selected=null;legal=[];lastMove=null;clocks={w:initialTime(),b:initialTime()};botBusy=false;matchResult='';
  if(mode==='online')room=null;render();if(mode==='online')$('onlineMessage').textContent='Create or join a room to invite a friend.';
 }
 function setMode(next){
@@ -179,18 +179,18 @@ function setMode(next){
  render();
 }
 function botMove(){
- if(mode!=='bot'||game.turn()!=='b'||game.isGameOver())return;botBusy=true;
+ if(mode!=='bot'||game.turn()!=='b'||game.isGameOver()||matchResult)return;botBusy=true;
  const moves=game.moves({verbose:true});if(!moves.length){botBusy=false;return}
  const level=Number($('botLevel').value),pieceVal={p:100,n:320,b:330,r:500,q:900,k:20000};
  function scorePosition(g){let s=0;for(const row of g.board())for(const p of row)if(p)s+=(p.color==='b'?1:-1)*pieceVal[p.type];return s}
  let best=[],bestScore=-Infinity;
- for(const m of moves){game.move(m);let score=-scorePosition(game);if(level>=2){const replies=game.moves({verbose:true});let worst=Infinity;for(const r of replies){game.move(r);worst=Math.min(worst,-scorePosition(game));game.undo()}score=score*.35+worst*.65}game.undo();score+=Math.random()*(level===1?180:level===2?45:8);if(score>bestScore){bestScore=score;best=[m]}else if(Math.abs(score-bestScore)<.01)best.push(m)}
+ for(const m of moves){game.move(m);let score=scorePosition(game);if(level>=2){const replies=game.moves({verbose:true});let worst=Infinity;for(const r of replies){game.move(r);worst=Math.min(worst,scorePosition(game));game.undo()}score=score*.35+worst*.65}game.undo();score+=Math.random()*(level===1?180:level===2?45:8);if(score>bestScore){bestScore=score;best=[m]}else if(Math.abs(score-bestScore)<.01)best.push(m)}
  const pick=best[Math.floor(Math.random()*best.length)];game.move({from:pick.from,to:pick.to,promotion:'q'});lastMove={from:pick.from,to:pick.to};botBusy=false;afterMove();
 }
 $('newGame').onclick=()=>{reset();if(mode==='bot')notify('New game','You play White. Greely Bot plays Black.')};
 $('flipBoard').onclick=()=>{flipped=!flipped;render()};
 $('undo').onclick=()=>{if(game.history().length){stopTimer();game.undo();if(mode==='bot'&&game.turn()==='b')game.undo();selected=null;legal=[];lastMove=null;render();startTimer()}};
-$('resign').onclick=()=>{if(game.isGameOver())return;notify('Resignation',(game.turn()==='w'?names().b:names().w)+' wins by resignation.');stopTimer()};
+$('resign').onclick=()=>{if(game.isGameOver()||matchResult)return;matchResult=(game.turn()==='w'?names().b:names().w)+' wins by resignation.';stopTimer();render();notify('Resignation',matchResult)};
 $('draw').onclick=()=>{if(game.isDraw())notify('Draw','This game is drawn.');else if(game.isThreefoldRepetition()||game.isInsufficientMaterial()||game.isStalemate())notify('Draw','The game is drawn.');else notify('Draw offer','In local play, agree with your opponent. Online draw offers are not yet synchronized.')};
 $('timeControl').onchange=()=>reset();
 $('whitePlayer').oninput=()=>{updateInfo()};
@@ -224,6 +224,6 @@ async function joinOnlineRoom(){
 $('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=joinOnlineRoom;
 const saved=localStorage.getItem('greelyFirebase');if(saved){try{const c=JSON.parse(saved);$('fbApi').value=c.apiKey;$('fbDb').value=c.databaseURL;$('fbProject').value=c.projectId;$('fbApp').value=c.appId}catch{}}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
-render();
+render();startTimer();
 </script>
 </body></html>
