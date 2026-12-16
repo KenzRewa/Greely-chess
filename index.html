@@ -202,22 +202,22 @@ $('firebaseSetup').onclick=()=>$('setupDialog').showModal();
 $('setupCancel').onclick=()=>$('setupDialog').close();
 $('setupSave').onclick=()=>{const config={apiKey:$('fbApi').value.trim(),databaseURL:$('fbDb').value.trim(),projectId:$('fbProject').value.trim(),appId:$('fbApp').value.trim()};if(Object.values(config).some(v=>!v)){notify('Missing settings','Complete all four Firebase fields.');return}localStorage.setItem('greelyFirebase',JSON.stringify(config));$('setupDialog').close();connectFirebase(config)};
 async function connectFirebase(config){
- try{const appMod=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');const dbMod=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js');firebase=appMod.initializeApp(config,'greely-'+Date.now());db=dbMod.getDatabase(firebase);window.greelyDb={db,dbMod};$('onlineMessage').textContent='Firebase connected. Create a room or join with a code.';notify('Online ready','Firebase connected. You can create or join a room.')}
+ try{const appMod=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');const dbMod=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js');const authMod=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');firebase=appMod.initializeApp(config,'greely-'+Date.now());const auth=authMod.getAuth(firebase);await authMod.signInAnonymously(auth);db=dbMod.getDatabase(firebase);window.greelyDb={db,dbMod,auth,authMod};$('onlineMessage').textContent='Firebase connected anonymously. Create a room or join with a code.';notify('Online ready','Firebase connected. You can create or join a room.')}
  catch(e){$('onlineMessage').textContent='Could not connect: '+e.message;notify('Connection failed','Check Firebase settings and internet connection. '+e.message)}
 }
 async function sendOnlineMove(){if(!db||!room)return;const {ref,set,serverTimestamp}=window.greelyDb.dbMod;await set(ref(db,'rooms/'+room.code+'/state'),{fen:game.fen(),history:game.history(),turn:game.turn(),updatedAt:Date.now()})}
 async function createOnlineRoom(){
  if(!db){notify('Online setup required','Open Online Setup and enter Firebase configuration first.');return}
- const {ref,set,onValue}=window.greelyDb.dbMod;const code='GREE-'+Math.random().toString(36).slice(2,6).toUpperCase();room={code};playerColor='w';$('roomCode').value=code;
- await set(ref(db,'rooms/'+code),{createdAt:Date.now(),state:{fen:game.fen(),history:[],turn:'w'}});
+ const {ref,set,onValue}=window.greelyDb.dbMod;const uid=window.greelyDb.auth.currentUser.uid;const code='GREE-'+Math.random().toString(36).slice(2,6).toUpperCase();room={code};playerColor='w';$('roomCode').value=code;
+ await set(ref(db,'rooms/'+code),{createdAt:Date.now(),members:{white:uid,black:null},state:{fen:game.fen(),history:[],turn:'w'}});
  onValue(ref(db,'rooms/'+code+'/state'),snap=>{const v=snap.val();if(!v||syncing)return;if(v.fen!==game.fen()){syncing=true;game.load(v.fen);lastMove=null;render();syncing=false}});
  $('onlineMessage').textContent='Room '+code+' created. Share this code with your friend. You are White.';
 }
 async function joinOnlineRoom(){
  if(!db){notify('Online setup required','Open Online Setup and enter Firebase configuration first.');return}
  const code=$('roomCode').value.trim().toUpperCase();if(!code){notify('Room code needed','Enter your friend’s room code.');return}
- const {ref,get,onValue}=window.greelyDb.dbMod;const snap=await get(ref(db,'rooms/'+code));if(!snap.exists()){notify('Room not found','Check the code and try again.');return}
- room={code};playerColor='b';const state=snap.val().state;if(state?.fen)game.load(state.fen);
+ const {ref,get,set,onValue}=window.greelyDb.dbMod;const snap=await get(ref(db,'rooms/'+code));if(!snap.exists()){notify('Room not found','Check the code and try again.');return}const roomData=snap.val();if(roomData.members?.black){notify('Room full','This room already has two players.');return}
+ await set(ref(db,'rooms/'+code+'/members/black'),window.greelyDb.auth.currentUser.uid);room={code};playerColor='b';const state=roomData.state;if(state?.fen)game.load(state.fen);
  onValue(ref(db,'rooms/'+code+'/state'),s=>{const v=s.val();if(!v||syncing)return;if(v.fen!==game.fen()){syncing=true;game.load(v.fen);render();syncing=false}});
  $('onlineMessage').textContent='Joined '+code+'. You are Black. Wait for White to move.';render();
 }
